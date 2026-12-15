@@ -1,0 +1,4 @@
+interface:
+  display_name: "Muse Dispatch"
+  short_description: "Split work across available Muse accounts and verify results"
+  default_prompt: "Use $muse-dispatch to distribute my requested work across available Muse accounts and combine the results."
