@@ -1,4 +1,4 @@
-import { HintButton, chooseFiles, readChunk, type LocalFile } from './web';
+import { HintButton, useKeyboardInset, chooseFiles, readChunk, type LocalFile } from './web';
 import { useRpc, type PluginScreenProps } from '@getpaseo/plugin/client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -24,6 +24,8 @@ export function Chat({ english, host, theme, account, blocked, close }: Props) {
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInput>(null);
   const [fresh, setFresh] = useState(false);
+  const panel = useRef<View>(null);
+  const keyboardInset = useKeyboardInset(panel);
   const scroll = useRef<ScrollView>(null);
   const read = useRpc(history);
   const send = useRpc(sendMessage);
@@ -143,6 +145,15 @@ export function Chat({ english, host, theme, account, blocked, close }: Props) {
         },
       ]
     : historyTurns;
+  const latestId = turns.at(-1)?.id;
+  function scrollToLatest() {
+    scroll.current?.scrollToEnd({ animated: false });
+  }
+  useEffect(() => {
+    // A full history can replace a turn without changing its total height.
+    const timer = setTimeout(scrollToLatest, 0);
+    return () => clearTimeout(timer);
+  }, [latestId, lastStatus, keyboardInset]);
   const waiting = sending || mutation.isPending || turns.at(-1)?.status === 'running';
   const disabled = waiting || !!blocked || !messages.isSuccess || !draft.trim();
   function submit(choice?: string) {
@@ -225,7 +236,15 @@ export function Chat({ english, host, theme, account, blocked, close }: Props) {
   }
   return (
     <View
-      style={{ flex: 1, backgroundColor: colors.surface0, borderLeftWidth: 1, borderColor: colors.border }}
+      ref={panel}
+      style={{
+        flex: 1,
+        minHeight: 0,
+        paddingBottom: keyboardInset,
+        backgroundColor: colors.surface0,
+        borderLeftWidth: 1,
+        borderColor: colors.border,
+      }}
     >
       <View
         style={{
@@ -286,10 +305,11 @@ export function Chat({ english, host, theme, account, blocked, close }: Props) {
       </View>
       <ScrollView
         ref={scroll}
-        style={{ flex: 1 }}
+        style={{ flex: 1, minHeight: 0 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 18, gap: 24, flexGrow: 1 }}
-        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+        onLayout={scrollToLatest}
+        onContentSizeChange={scrollToLatest}
       >
         {messages.isPending && <Text style={muted}>{t('Đang tải tin nhắn…', 'Loading messages…')}</Text>}
         {messages.isSuccess && !turns.length && (
@@ -475,8 +495,9 @@ export function Chat({ english, host, theme, account, blocked, close }: Props) {
               ...text,
               flex: 1,
               minWidth: 0,
+              fontSize: 16,
               minHeight: 38,
-              maxHeight: 144,
+              maxHeight: keyboardInset ? 84 : 144,
               paddingVertical: 8,
               ...(Platform.OS === 'web'
                 ? { outlineColor: 'transparent', outlineWidth: 0, fieldSizing: 'content' }
@@ -506,7 +527,7 @@ export function Chat({ english, host, theme, account, blocked, close }: Props) {
             />
           </HintButton>
         </View>
-        {Platform.OS === 'web' && (
+        {Platform.OS === 'web' && !keyboardInset && (
           <Text style={{ ...muted, fontSize: 12, textAlign: 'center' }}>
             {t('Enter để gửi · Shift + Enter để xuống dòng', 'Enter to send · Shift + Enter for a new line')}
           </Text>

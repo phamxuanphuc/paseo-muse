@@ -140,3 +140,43 @@ export async function readChunk(file: LocalFile, offset: number) {
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   return btoa(binary);
 }
+
+// Measure the panel itself so a host that already resized for the keyboard
+// doesn't get a second keyboard-sized gap.
+export function useKeyboardInset(panel: { current: unknown }) {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !panel.current) return;
+    const node = panel.current as Anchor;
+    const view = node.ownerDocument.defaultView as Anchor['ownerDocument']['defaultView'] & {
+      visualViewport?: {
+        height: number;
+        offsetTop: number;
+        addEventListener(type: string, listener: () => void): void;
+        removeEventListener(type: string, listener: () => void): void;
+      };
+      ResizeObserver?: new (callback: () => void) => {
+        observe(target: Anchor): void;
+        disconnect(): void;
+      };
+    };
+    const viewport = view.visualViewport;
+    if (!viewport) return;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      const overlap = rect.bottom - viewport.offsetTop - viewport.height;
+      setInset(Math.max(0, Math.min(rect.bottom - rect.top, Math.ceil(overlap))));
+    };
+    const observer = view.ResizeObserver && new view.ResizeObserver(measure);
+    observer?.observe(node);
+    viewport.addEventListener('resize', measure);
+    viewport.addEventListener('scroll', measure);
+    measure();
+    return () => {
+      observer?.disconnect();
+      viewport.removeEventListener('resize', measure);
+      viewport.removeEventListener('scroll', measure);
+    };
+  }, [panel]);
+  return inset;
+}
