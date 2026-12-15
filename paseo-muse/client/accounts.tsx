@@ -31,7 +31,14 @@ export function Accounts({ host, layout, theme }: PluginScreenProps) {
   });
   const check = useRpc(healthCheck);
   const health = useMutation({
-    mutationFn: () => check({}),
+    mutationFn: async () => {
+      let run = await check({});
+      while (run.pending) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        run = await check({ runId: run.runId });
+      }
+      if (run.error) throw new Error(run.error);
+    },
     retry: false,
     onSettled: async () => {
       await query.refetch();

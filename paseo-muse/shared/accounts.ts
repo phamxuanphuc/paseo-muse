@@ -44,6 +44,6 @@ export const signIn = defineRpc({
 
 export const healthCheck = defineRpc({
   name: 'accounts.health',
-  input: z.object({}),
-  output: z.object({ results: z.array(z.object({ accountId: z.string(), state: z.string() })) }),
+  input: z.object({ runId: z.string().optional() }),
+  output: z.object({ runId: z.string(), pending: z.boolean(), error: z.string().optional() }),
 });

@@ -8,24 +8,27 @@ async function workbench(path: string, input?: unknown) {
   const port = Number(process.env.MUSE_WORKBENCH_PORT || 3001);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), path === '/api/account-tools' ? 150000 : 15000);
-  const response = await fetch('http://127.0.0.1:' + port + path, {
-    method: input ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', 'X-Muse-Mode': 'live', 'X-Muse-Client': 'paseo' },
-    body: JSON.stringify(input),
-    redirect: 'error',
-    signal: controller.signal as RequestInit['signal'],
-  })
-    .catch(() => {
-      throw new Error(
-        'Không kết nối được với Muse Workbench. Chạy npm start trong thư mục muse trên máy chủ.',
-      );
+  try {
+    const response = await fetch('http://127.0.0.1:' + port + path, {
+      method: input ? 'POST' : 'GET',
+      headers: { 'Content-Type': 'application/json', 'X-Muse-Mode': 'live', 'X-Muse-Client': 'paseo' },
+      body: JSON.stringify(input),
+      redirect: 'error',
+      signal: controller.signal as RequestInit['signal'],
     })
-    .finally(() => clearTimeout(timer));
-  const data = (await response.json()) as { bridgeError?: string; error?: string };
-  if (!response.ok || data.bridgeError) {
-    throw new Error(data.bridgeError || data.error || 'Muse Workbench chưa sẵn sàng.');
+      .catch(() => {
+        throw new Error(
+          'Không kết nối được với Muse Workbench. Chạy npm start trong thư mục muse trên máy chủ.',
+        );
+      });
+    const data = (await response.json()) as { bridgeError?: string; error?: string };
+    if (!response.ok || data.bridgeError) {
+      throw new Error(data.bridgeError || data.error || 'Muse Workbench chưa sẵn sàng.');
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
   }
-  return data;
 }
 
 export default function contribute(server: PluginServerContext) {
@@ -92,9 +95,34 @@ export default function contribute(server: PluginServerContext) {
     for (const id of uploads) pending.delete(id);
     return sendMessage.output.parse(await workbench('/api/chat', { ...input, files }));
   });
-  server.handle(healthCheck, async () =>
-    healthCheck.output.parse(await workbench('/api/account-tools', { action: 'health_check', input: {} })),
-  );
+  type HealthRun = { runId: string; pending: boolean; error?: string };
+  const runs = new Map<string, HealthRun>();
+  let active: HealthRun | undefined;
+  server.handle(healthCheck, async ({ runId }) => {
+    if (runId !== undefined) {
+      const run = runs.get(runId);
+      if (!run) throw new Error('Lượt kiểm tra đã hết hạn. Hãy kiểm tra lại.');
+      return { ...run };
+    }
+    if (active) return { ...active };
+    const run: HealthRun = { runId: randomUUID(), pending: true };
+    active = run;
+    runs.set(run.runId, run);
+    void workbench('/api/account-tools', { action: 'health_check', input: {} })
+      .then((data) => {
+        if (!('results' in data) || !Array.isArray(data.results))
+          throw new Error('Workbench trả về kết quả kiểm tra không hợp lệ.');
+      })
+      .catch((error: unknown) => {
+        run.error = error instanceof Error ? error.message : 'Không kiểm tra được kết nối.';
+      })
+      .finally(() => {
+        run.pending = false;
+        active = undefined;
+        setTimeout(() => runs.delete(run.runId), 60000).unref();
+      });
+    return { ...run };
+  });
   server.handle(list, async () => accountState.parse(await workbench('/api/state?jobs=omit')));
   server.handle(signIn, async (input) => signIn.output.parse(await workbench('/api/accounts', input)));
   return () => {
