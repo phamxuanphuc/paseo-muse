@@ -1,0 +1,13 @@
+{
+  "id": "muse-accounts",
+  "name": "Muse Accounts",
+  "description": "Manage Muse accounts, check connections and chat through a local Muse Workbench service.",
+  "media": ["assets/accounts.png"],
+  "translations": {
+    "vi": {
+      "name": "Tài khoản Muse",
+      "description": "Quản lý tài khoản, kiểm tra kết nối và trò chuyện với Muse qua Workbench."
+    }
+  },
+  "requirements": { "paseo": ">=0.21.3" }
+}

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4fa">
+  <title>Muse Workbench</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Muse <span class="brand-tail">Workbench</span></span>
+      </a>
+      <span class="connection" id="connection"><span class="dot"></span>Đang kết nối</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="accounts-panel" aria-labelledby="accounts-title">
+      <div class="section-heading account-heading">
+        <div>
+          <h2 id="accounts-title">Tài khoản</h2>
+          <p class="muted" id="account-summary">Đang tải…</p>
+        </div>
+        <button class="icon-button" id="add-account" type="button" aria-label="Thêm tài khoản" title="Thêm tài khoản">+</button>
+      </div>
+      <label class="search">
+        <span class="search-mark" aria-hidden="true"></span>
+        <input id="account-search" type="search" placeholder="Tìm tài khoản" aria-label="Tìm tài khoản">
+      </label>
+      <ul class="account-list" id="account-list"></ul>
+      <button class="refresh-button" id="refresh" type="button">
+        <span aria-hidden="true">↻</span> Làm mới tài khoản
+      </button>
+      <p class="sync-status" id="sync-status"></p>
+    </aside>
+
+    <div class="main-panel">
+      <div class="page-heading">
+        <h1>Giao việc cho Muse</h1>
+        <p>Chọn một tài khoản để gửi yêu cầu và theo dõi kết quả.</p>
+      </div>
+
+      <div class="notice" id="global-note" role="status" hidden></div>
+
+      <section class="assignment" aria-labelledby="selected-name">
+        <div class="account-banner">
+          <div class="banner-orbit" aria-hidden="true"><span>✦</span></div>
+          <div class="banner-content">
+            <div class="avatar banner-avatar" id="selected-avatar" aria-hidden="true">–</div>
+            <div>
+              <div class="banner-label">Tài khoản nhận việc</div>
+              <h2 id="selected-name">Chưa chọn tài khoản</h2>
+            </div>
+            <span class="banner-status" id="selected-status"><span class="dot"></span>Chưa kết nối</span>
+          </div>
+        </div>
+        <form id="job-form" class="composer">
+          <label for="prompt">Nội dung công việc</label>
+          <textarea id="prompt" name="prompt" rows="5" maxlength="8000" placeholder="Ví dụ: Tóm tắt ghi chú cuộc họp và liệt kê các việc cần làm."></textarea>
+          <div class="composer-footer">
+            <span class="form-hint" id="job-hint" role="status">Chọn một tài khoản ở danh sách.</span>
+            <div class="composer-actions">
+              <button class="secondary-button" id="relogin" type="button" hidden>Đăng nhập lại</button>
+              <button class="primary-button" id="send" type="submit" disabled>Giao việc <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section class="history" aria-labelledby="history-title">
+        <div class="section-heading history-heading">
+          <div>
+            <h2 id="history-title">Lịch sử công việc</h2>
+            <p class="muted" id="history-summary">0 công việc</p>
+          </div>
+          <label class="scope-selector">
+            <span class="sr-only">Phạm vi lịch sử</span>
+            <select id="history-scope">
+              <option value="selected">Tài khoản này</option>
+              <option value="all">Tất cả tài khoản</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Công việc</th><th>Trạng thái</th><th class="date-cell">Thời gian</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+        <p class="empty-history" id="empty-history">Chưa có công việc nào.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="account-dialog">
+    <form id="account-form" class="dialog-body">
+      <div class="section-heading dialog-heading">
+        <h2>Thêm tài khoản Muse</h2>
+        <button type="button" class="icon-button close-button" data-close aria-label="Đóng">×</button>
+      </div>
+      <label for="account-label">Tên hiển thị</label>
+      <input id="account-label" type="text" required maxlength="64" placeholder="Ví dụ: Muse 11" autofocus>
+      <p class="muted" id="account-help">Đăng nhập trong cửa sổ trình duyệt trên máy chạy ứng dụng.</p>
+      <p class="form-hint" id="account-error" role="status" hidden></p>
+      <div class="dialog-actions"><button class="primary-button" id="account-submit" type="submit">Mở cửa sổ đăng nhập</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="job-dialog" aria-labelledby="detail-title">
+    <div class="dialog-body">
+      <div class="section-heading dialog-heading">
+        <h2 id="detail-title">Chi tiết công việc</h2>
+        <button type="button" class="icon-button close-button" data-close aria-label="Đóng">×</button>
+      </div>
+      <div id="job-detail"></div>
+    </div>
+  </dialog>
+</body>
+</html>
