@@ -98,14 +98,19 @@ function renderConnection() {
   ui['sync-status'].title = mode === 'demo' ? 'Trạng thái tài khoản mô phỏng' : 'Số việc do Musebridge ghi nhận trên máy này';
 }
 
+function accountName(account) {
+  const number = state.accounts.indexOf(account) + 1;
+  return `#${String(number).padStart(2, '0')} ${account.label}`;
+}
+
 function renderAccounts() {
   const search = ui['account-search'].value.trim().toLocaleLowerCase('vi');
-  const shown = state.accounts.filter(account => (account.label + ' ' + account.id).toLocaleLowerCase('vi').includes(search));
+  const shown = state.accounts.filter(account => (accountName(account) + ' ' + account.id).toLocaleLowerCase('vi').includes(search));
   const signedIn = state.accounts.filter(account => account.status === 'signed_in').length;
   const busy = state.accounts.filter(account => accountStatus(account).tone === 'busy').length;
   ui['account-summary'].textContent = state.mode ? signedIn + '/' + state.accounts.length + ' đã đăng nhập' + (busy ? ' · ' + busy + ' đang bận' : '') : 'Đang tải…';
 
-  const key = JSON.stringify([state.mode, selectedId, search, shown.map(account => [account.id, account.label, accountStatus(account).text])]);
+  const key = JSON.stringify([state.mode, selectedId, search, shown.map(account => [account.id, accountName(account), accountStatus(account).text])]);
   if (key === rosterKey) return;
   rosterKey = key;
   const rows = shown.map(account => {
@@ -121,7 +126,7 @@ function renderAccounts() {
     const status = element('span');
     const { text, tone } = accountStatus(account);
     statusLabel(status, text, tone, 'account-status');
-    info.append(element('span', account.label, 'account-name'), status);
+    info.append(element('span', accountName(account), 'account-name'), status);
     button.append(avatar, info);
     item.append(button);
     return item;
@@ -135,7 +140,7 @@ function renderAccounts() {
 function renderComposer() {
   const account = currentAccount();
   const status = accountStatus(account);
-  ui['selected-name'].textContent = account?.label ?? 'Chưa chọn tài khoản';
+  ui['selected-name'].textContent = account ? accountName(account) : 'Chưa chọn tài khoản';
   ui['selected-avatar'].textContent = account ? initial(account.label) : '–';
   ui['selected-avatar'].className = 'avatar banner-avatar' + (account ? ' ' + colorFor(account) : '');
   statusLabel(ui['selected-status'], status.text, status.tone, 'banner-status');

@@ -78,7 +78,10 @@ export function Accounts({ host, layout, theme }: PluginScreenProps) {
     padding: compact ? 14 : 20,
     gap: 12,
   };
-  const accounts = query.data?.accounts ?? [];
+  const accounts = (query.data?.accounts ?? []).map((account, index) => ({
+    ...account,
+    displayName: `#${String(index + 1).padStart(2, '0')} ${account.label}`,
+  }));
   const chosen = accounts.find((a) => a.id === selected);
   const session = query.data?.signIn;
   const pending = session?.status === 'pending' || mutation.isPending;
@@ -90,7 +93,7 @@ export function Accounts({ host, layout, theme }: PluginScreenProps) {
     mutation.error?.message ||
     (!mutation.isPending && session?.error);
   const filter = search.trim().toLowerCase();
-  const visible = accounts.filter((a) => (a.label + ' ' + a.id).toLowerCase().includes(filter));
+  const visible = accounts.filter((a) => (a.displayName + ' ' + a.id).toLowerCase().includes(filter));
   const connected = accounts.filter((a) => a.status === 'signed_in').length;
 
   const canAdd = !unavailable && isEmail(label.trim());
@@ -323,7 +326,7 @@ export function Accounts({ host, layout, theme }: PluginScreenProps) {
                             ellipsizeMode="middle"
                             style={{ ...text, fontWeight: '600' }}
                           >
-                            {account.label}
+                            {account.displayName}
                           </Text>
                           <Text numberOfLines={1} style={muted}>
                             ID · {account.id}
@@ -426,7 +429,7 @@ export function Accounts({ host, layout, theme }: PluginScreenProps) {
             key={host.id + '/' + chosen.id}
             host={host}
             theme={theme}
-            account={chosen}
+            account={{ id: chosen.id, label: chosen.displayName }}
             close={() => select('')}
             blocked={
               query.isError
